@@ -3,6 +3,9 @@
 // quiz_updater.py, via config.QUIZ_INDEX_HTML). Do not edit by hand.
 /*
   CHANGELOG:
+  v4.9.403 (2026-12-08 UTC): DATA: Refresh HOB to HOB card-ratings-2026-12-08 T1746.csv (184 cards).
+  v4.9.402 (2026-12-08 UTC): DATA: Refresh MSH to MSH card-ratings-2026-12-08 T1746.csv (289 cards).
+  v4.9.401 (2026-12-08 UTC): DATA: Refresh SOS to SOS card-ratings-2026-12-08 T1746.csv (327 cards).
   v4.9.400 (2026-12-07 UTC): DATA: Refresh HOB to HOB card-ratings-2026-12-07 T1838.csv (184 cards).
   v4.9.399 (2026-12-07 UTC): DATA: Refresh MSH to MSH card-ratings-2026-12-07 T1838.csv (289 cards).
   v4.9.398 (2026-12-07 UTC): DATA: Refresh SOS to SOS card-ratings-2026-12-07 T1838.csv (327 cards).
@@ -3916,16 +3919,16 @@ const SET_CONFIG = {
     isNew: true,
     data: HOB_CARDS,
     ratingsLink: 'https://www.17lands.com/card_data?expansion=HOB&format=PremierDraft',
-    dataDate: '2026-12-07 UTC',
-    dataTimestamp: '2026-12-07 UTC'
+    dataDate: '2026-12-08 UTC',
+    dataTimestamp: '2026-12-08 UTC'
   },
   MSH: {
     name: 'MSH (Marvel Super Heroes)',
     shortName: 'MSH',
     data: MSH_CARDS,
     ratingsLink: 'https://www.17lands.com/card_data?expansion=MSH&format=PremierDraft',
-    dataDate: '2026-12-07 UTC',
-    dataTimestamp: '2026-12-07 UTC'
+    dataDate: '2026-12-08 UTC',
+    dataTimestamp: '2026-12-08 UTC'
   },
   ECL: {
     name: 'ECL (Lorwyn Eclipsed)',
@@ -4013,9 +4016,9 @@ const SET_CONFIG = {
     shortName: 'SOS',
     data: SOS_CARDS,
     ratingsLink: 'https://www.17lands.com/card_data?expansion=SOS&format=PremierDraft',
-    dataDate: '2026-12-07 UTC',
-    dataTimestamp: '2026-12-07 UTC'
+    dataDate: '2026-12-08 UTC',
+    dataTimestamp: '2026-12-08 UTC'
   }
 };
-const QUIZ_VERSION = '4.9.400';
-const LAST_UPDATE = '2026-12-07 UTC';
+const QUIZ_VERSION = '4.9.403';
+const LAST_UPDATE = '2026-12-08 UTC';
