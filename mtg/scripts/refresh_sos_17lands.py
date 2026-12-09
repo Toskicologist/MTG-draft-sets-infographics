@@ -7,7 +7,14 @@ Runs in two phases:
   2. With --apply: run the consumer updaters. The under/over-rated page and the
      quiz are refreshed INDEPENDENTLY in both their beta and index (production)
      files — each file keeps its own version/changelog — plus
-     ARCHETYPE_ANALYSIS.html. Gated by diff flags unless --force is given.
+     ARCHETYPE_ANALYSIS.html. Gated by diff flags unless --accept-flags or
+     --force is given.
+
+Bad-export guard (2026-12-09): --apply refuses a CSV whose cards-with-GIH-WR
+count is below 90% of the active CSV's (a partial/truncated 17Lands export,
+like the 2026-07-07 one). --accept-flags does NOT skip this; only --force does.
+The daily Action passes --accept-flags (the review flags fire on ordinary data
+days), so a collapsed export is no longer published unattended.
 
 --promote (copy beta over index) is a MANUAL step for shipping code changes;
 the daily Action must NOT pass it (that would silently push untested beta code
@@ -17,7 +24,8 @@ Usage:
     python refresh_sos_17lands.py
     python refresh_sos_17lands.py --csv "SOS card-ratings-2026-05-02 T1553.csv"
     python refresh_sos_17lands.py --apply
-    python refresh_sos_17lands.py --apply --force
+    python refresh_sos_17lands.py --apply --accept-flags   # what the Action runs
+    python refresh_sos_17lands.py --apply --force          # also skips the export guard
 
 The script never commits to git or pushes anything. Review with `git diff`
 after --apply, then sync to GitHub Pages and push manually.
@@ -278,6 +286,13 @@ def _run_updaters(new_csv: Path, human_date: str, quiz_date_str: str) -> int:
     return 0
 
 
+def _gih_rows(csv_path: Path) -> int:
+    """Rows with a GIH WR value in a 17Lands card-ratings CSV."""
+    import csv as _csv
+    with open(csv_path, encoding="utf-8-sig", newline="") as fh:
+        return sum(1 for r in _csv.DictReader(fh) if (r.get("GIH WR") or "").strip())
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         description="Refresh SOS 17Lands data across all consumers.",
@@ -312,7 +327,14 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--force",
         action="store_true",
-        help="With --apply: skip gating on diff-report flags.",
+        help="With --apply: skip gating on diff-report flags AND the "
+             "bad-export guard (manual use only).",
+    )
+    parser.add_argument(
+        "--accept-flags",
+        action="store_true",
+        help="With --apply: skip gating on diff-report flags but keep the "
+             "bad-export guard (what the daily Action uses).",
     )
     parser.add_argument(
         "--promote",
@@ -402,7 +424,17 @@ def main(argv: list[str] | None = None) -> int:
             return 0
 
     # --- Apply mode ---
-    if flags_fired and not args.force:
+    # Bad-export guard: a partial 17Lands export must never reach the pages
+    # unattended. Only --force skips it.
+    old_n, new_n = _gih_rows(active_csv), _gih_rows(new_csv)
+    if new_n < 0.9 * old_n and not args.force:
+        print()
+        print(f"BAD EXPORT GUARD: cards with a GIH WR would fall {old_n} -> {new_n} "
+              f"(below 90%) - refusing to apply. Re-run with --force only if "
+              f"17Lands really dropped them.", file=sys.stderr)
+        return 1
+
+    if flags_fired and not (args.force or args.accept_flags):
         print()
         print("REVIEW FLAGS FIRED - refusing to apply without --force.")
         print(f"Review the report and re-run with --force if you accept the changes.")
@@ -410,7 +442,7 @@ def main(argv: list[str] | None = None) -> int:
 
     if flags_fired:
         print(f"  ({sum(1 for v in diff_result['flags'].values() if v)} flags - "
-              f"applying anyway because --force)")
+              f"applying anyway because --{'force' if args.force else 'accept-flags'})")
 
     rc = _run_updaters(new_csv, human_date, quiz_date_str)
     if rc != 0:

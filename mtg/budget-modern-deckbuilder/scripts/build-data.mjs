@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * build-data.mjs  (v1.5.0)
+ * build-data.mjs  (v1.6.0)
  *
  * Builds the two data files the deckbuilder fetches from the jsDelivr CDN
  * (orphan `price-data` branch), so Mid mode needs ZERO Scryfall calls:
@@ -45,6 +45,11 @@
  * the front-face alias, so "Bloomvine Regent" priced only TDM #381 and missed
  * the cheaper #136 / #136p. They now join their card's entry under its normal
  * name. Reversible cards carry oracle_id on card_faces[0], not at top level.
+ * v1.6.0 (2026-12-09): the price build fails instead of writing a partial file
+ * when more than 2% of TCGcsv groups (minimum 5) still fail after their retries.
+ * It used to skip them and stamp a fresh generatedAt, so a bad TCGcsv night
+ * published a gap-filled snapshot as current. tcg-prices.yml also refuses a
+ * file with under 95% of the published price count (same rule as cards-index).
  */
 import { writeFile, mkdir, readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
@@ -85,11 +90,11 @@ async function buildPrices() {
   console.error(`[prices] ${groups.length} Magic groups`);
   const prices = Object.create(null);   // productId -> non-foil ("Normal") Mid
   const foil   = Object.create(null);   // productId -> foil ("Foil") Mid
-  let kept = 0, keptFoil = 0, done = 0;
+  let kept = 0, keptFoil = 0, done = 0, failed = 0;
   for (const g of groups) {
     let res;
     try { res = (await getJSON(`https://tcgcsv.com/tcgplayer/1/${g.groupId}/prices`)).results || []; }
-    catch (e) { console.error(`[prices] group ${g.groupId} failed: ${e.message}`); done++; continue; }
+    catch (e) { console.error(`[prices] group ${g.groupId} failed: ${e.message}`); failed++; done++; continue; }
     for (const p of res) {
       const mid = Number(p.midPrice);
       if (!mid || mid <= 0) continue;            // no Mid: omit, never guess
@@ -111,7 +116,11 @@ async function buildPrices() {
       console.error(`[prices] ${done}/${groups.length} · ${Object.keys(prices).length} normal · ${Object.keys(foil).length} foil`);
     await SLEEP(80);
   }
-  console.error(`[prices] kept ${kept} normal · ${keptFoil} foil`);
+  console.error(`[prices] kept ${kept} normal · ${keptFoil} foil · ${failed} group(s) failed`);
+  // A partial snapshot must not go out stamped as current (v1.6.0).
+  const maxFailed = Math.max(5, Math.ceil(groups.length * 0.02));
+  if (failed > maxFailed)
+    throw new Error(`${failed} of ${groups.length} TCGcsv price groups failed (limit ${maxFailed}) - refusing to write a partial price file`);
   return { prices, foil };
 }
 

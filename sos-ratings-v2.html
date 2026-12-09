@@ -3,6 +3,11 @@
   Generated pages embed SET_CONFIG + CARD_DATA via build_page.py.
 
   CHANGELOG:
+  v2.1.0 (2026-12-09T16:18:32Z) - Published as the main SOS ratings page (sos-ratings-v2.html).
+    The beta URL sos-ratings-v2-beta.html, which served this same file, now redirects here (user OK).
+    Meta: og:url points at the main URL, og:title and the subtitle drop "Beta", and the page gets a real <title>
+    (it was an unfilled template placeholder, so tabs and bookmarks showed the bare URL).
+
   v2.1.0-beta.4 (2026-04-16) — Mobile UX improvements for SOS beta (continued).
     UI: Fix header abbreviations (R/C/T/M) display using ::before pseudo-elements.
     UI: Fix card name text wrapping to properly show 2 lines on mobile.
@@ -33,11 +38,11 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title><!-- SET_TITLE --></title>
-    <meta property="og:title" content="SOS - Normalized Ratings Comparison — Beta">
+    <title>SOS - Normalized Ratings Comparison</title>
+    <meta property="og:title" content="SOS - Normalized Ratings Comparison">
     <meta property="og:description" content="What makes a card a 7 or 7.5? C or C+? Different reviewers use scores differently. Some would say that we should accept that value is inherently subjective, but they're cowards, we can use the magic of mathematics!">
     <meta property="og:type" content="website">
-    <meta property="og:url" content="https://toskicologist.github.io/MTG-draft-sets-infographics/sos-ratings-v2-beta.html">
+    <meta property="og:url" content="https://toskicologist.github.io/MTG-draft-sets-infographics/sos-ratings-v2.html">
     <meta property="og:image" content="https://toskicologist.github.io/MTG-draft-sets-infographics/mtg/assets/header-banner.webp">
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:image" content="https://toskicologist.github.io/MTG-draft-sets-infographics/mtg/assets/header-banner.webp">
@@ -754,7 +759,7 @@
         }
     </style>
   <script data-goatcounter="https://toskicologist.goatcounter.com/count"
-        async src="//gc.zgo.at/count.js"></script>
+        async src="https://toskicologist.github.io/MTG-draft-sets-infographics/mtg/assets/goatcounter/count.js"></script>
   </head>
 <body>
     <div class="container">
@@ -880,8 +885,8 @@
         const SET_CONFIG = {
             setCode: "SOS",
             fullName: "Secrets of Strixhaven",
-            subtitle: "Normalized Ratings Comparison \u2014 Beta",
-            version: "2.1.0-beta.20",
+            subtitle: "Normalized Ratings Comparison",
+            version: "2.1.0",
             filterStyle: "combobox",
             dataKey: "sos_beta",
             outputSuffix: "-beta",

@@ -20,7 +20,8 @@
   };
   var HOME = 'https://toskicologist.github.io/MTG-draft-sets-infographics/';
   var root = '/MTG-draft-sets-infographics/';
-  var path = decodeURIComponent(location.pathname);
+  var path = location.pathname;
+  try { path = decodeURIComponent(path); } catch (e) {}  // a stray % must not blank the page
   var i = path.toLowerCase().indexOf(root.toLowerCase());
   var key = (i < 0 ? '' : path.slice(i + root.length)).replace(/\/+$/, '').replace(/\.html?$/i, '').toLowerCase();
   location.replace(Object.prototype.hasOwnProperty.call(LINKS, key) ? LINKS[key] : HOME);

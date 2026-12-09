@@ -22,7 +22,7 @@ keep working. No guessed data: cards without a valid 17Lands GIH WR are skipped.
 Usage:
     python refresh_msh_quiz.py                 # dry-run report on newest MSH CSV
     python refresh_msh_quiz.py --fetch         # download fresh CSV, then dry-run
-    python refresh_msh_quiz.py --fetch --apply --force   # what the Action runs
+    python refresh_msh_quiz.py --fetch --apply   # what the Action runs (no --force since 2026-12-09)
     python refresh_msh_quiz.py --promote       # manual: ship beta code to production
 
 The script never commits or pushes. Review with `git diff` after --apply.

@@ -62,9 +62,11 @@ if _IS_CI:
     # "main" (production) pages. The daily refresh updates these INDEPENDENTLY of
     # the beta files (data only); --promote (manual) copies beta over them to ship code.
     SOS_INDEX_HTML = _THIS_REPO_ROOT / "mtg" / "underover-rated" / "sos" / "sos-index.html"
-    # Since 2026-11-06 the production quiz's data is in its own file, so the page itself
-    # can be precompiled. --promote does not apply to it (see update-sos.yml).
-    QUIZ_INDEX_HTML = _THIS_REPO_ROOT / "17lands-quiz" / "data" / "index-data.js"
+    # None since 2026-12-09: it was 17lands-quiz/data/index-data.js, production's own
+    # data file from 2026-11-06, but since 11-08 every quiz page reads data/quiz-data.js
+    # (refresh_quiz_data.py), so nothing read it and it was retired from the site.
+    # Every user of this name skips a None.
+    QUIZ_INDEX_HTML = None
 
     # MSH quiz refresh (quiz-only; no MSH ratings/archetype consumers in this pipeline).
     # If this file is absent in CI, quiz_updater falls back to the types already
@@ -122,7 +124,7 @@ else:
     # "main" (production) pages. Refreshed independently by the daily updaters;
     # --promote (MANUAL only) copies beta over these to ship code changes.
     SOS_INDEX_HTML = CLAUDE_PROJECTS_ROOT / "mtg" / "ratings-project" / "underover-rated" / "sos" / "sos-index.html"
-    QUIZ_INDEX_HTML = GITHUB_PAGES_ROOT / "17lands-quiz" / "data" / "index-data.js"
+    QUIZ_INDEX_HTML = None  # retired 2026-12-09, see the CI branch above
 
     # MSH quiz refresh: local Scryfall snapshot supplies card types for the quiz.
     MSH_SCRYFALL_REFERENCE_JSON = CLAUDE_PROJECTS_ROOT / "mtg" / "shared-data" / "data" / "msh" / "msh-scryfall-full.json"

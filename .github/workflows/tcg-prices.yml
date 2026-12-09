@@ -33,6 +33,11 @@ on:
     - cron: "30 20 * * *"      # primary: 20:30 UTC daily (after TCGcsv ~20:00)
     - cron: "30 21 * * *"      # retry:   only acts if the 20:30 slot did not succeed
   workflow_dispatch:
+    inputs:
+      force:
+        description: "Skip the price-count shrink check (only after checking the build log)"
+        type: boolean
+        default: false
 
 permissions:
   contents: write              # force-push the price-data branch
@@ -46,6 +51,7 @@ concurrency:
 env:
   RETRY_CRON: "30 21 * * *"
   ALERT_TITLE: "[price-data] daily TCG Mid price refresh is failing"
+  MIN_KEEP_PCT: "95"           # refuse a snapshot with fewer than 95% of the published prices (2026-12-09)
 
 jobs:
   # Cheap gate so the retry slot is a ~10 s no-op on the ~364 days a year the
@@ -116,7 +122,34 @@ jobs:
           [ -s "$D/cards-index.json" ] && echo "Carried index forward." || echo "No index present - it will be built."
 
       - name: Build prices (index carried forward)
-        run: node mtg/budget-modern-deckbuilder/scripts/build-data.mjs --no-index
+        run: |
+          set -e
+          D=mtg/budget-modern-deckbuilder/data
+          # The build overwrites data/tcg-prices.json, so keep the published copy
+          # to compare against.
+          [ -s "$D/tcg-prices.json" ] && cp "$D/tcg-prices.json" "$RUNNER_TEMP/old-prices.json" || true
+          node mtg/budget-modern-deckbuilder/scripts/build-data.mjs --no-index
+
+      # Since 2026-12-09 (user OK), the same shrink check cards-index.yml has.
+      # build-data.mjs v1.6.0 already fails when many TCGcsv groups fail; this
+      # also catches a TCGcsv night that returns groups with prices missing.
+      # A refusal fails the run, so the 21:30 retry slot and the alert apply.
+      - name: Compare with the published prices
+        env:
+          FORCE: ${{ github.event.inputs.force }}
+        run: |
+          set -euo pipefail
+          NEW=mtg/budget-modern-deckbuilder/data/tcg-prices.json
+          OLD="$RUNNER_TEMP/old-prices.json"
+          if [ ! -s "$OLD" ]; then
+            echo "No published prices to compare with - publishing."; exit 0
+          fi
+          OLD_N=$(jq '.prices | length' "$OLD"); NEW_N=$(jq '.prices | length' "$NEW")
+          echo "Non-foil prices: published $OLD_N, rebuilt $NEW_N"
+          if [ $(( NEW_N * 100 )) -lt $(( OLD_N * MIN_KEEP_PCT )) ] && [ "$FORCE" != "true" ]; then
+            echo "::error::Rebuilt snapshot has $NEW_N prices vs $OLD_N published (below ${MIN_KEEP_PCT}%) - refusing to publish it. Probably a partial TCGcsv night; the retry slot will try again."
+            exit 1
+          fi
 
       - name: Publish to orphan price-data branch (single force-pushed commit)
         env:

@@ -110,18 +110,28 @@ def _build_url(expansion: str, fmt: str, start_date: str) -> str:
 # files unreviewed, so a hit stops the refresh for that set instead.
 _UNSAFE_TEXT_RE = re.compile(r'[<>"`\\\x00-\x1f\x7f  ]')
 
+# Same minus the double quote, for card NAMES on the quiz-data path only
+# (2026-12-09, user OK): Star Trek has `Dr. Leonard "Bones" McCoy`, and the strict
+# check kept TRK out of the quiz. That path is safe with quotes: quiz_data.py
+# writes names with json.dumps and the quiz pages render them through React.
+# The SOS/MSH/HOB pages splice names into innerHTML, so they stay strict.
+_UNSAFE_NAME_QUOTES_OK_RE = re.compile(_UNSAFE_TEXT_RE.pattern.replace('"', ''))
 
-def _check_text_fields(cards: list[dict], url: str) -> None:
+
+def _check_text_fields(cards: list[dict], url: str, allow_quotes_in_names: bool = False) -> None:
     for card in cards:
         for field in ("name", "color", "rarity"):
             v = card.get(field)
-            if isinstance(v, str) and _UNSAFE_TEXT_RE.search(v):
+            rx = (_UNSAFE_NAME_QUOTES_OK_RE if allow_quotes_in_names and field == "name"
+                  else _UNSAFE_TEXT_RE)
+            if isinstance(v, str) and rx.search(v):
                 raise ValueError(
                     f"Refusing 17Lands data from {url}: {field} {v!r} contains "
                     "characters no card name should (possible HTML/script injection)")
 
 
-def _fetch_json(url: str, timeout: int = 60, attempts: int = 3) -> list[dict]:
+def _fetch_json(url: str, timeout: int = 60, attempts: int = 3,
+                allow_quotes_in_names: bool = False) -> list[dict]:
     """GET a 17Lands card-data URL. Retries transient failures (network errors,
     timeouts, 429/5xx, a non-JSON body such as a Cloudflare challenge page) with
     backoff, and checks the response is a list of card objects before returning,
@@ -147,7 +157,7 @@ def _fetch_json(url: str, timeout: int = 60, attempts: int = 3) -> list[dict]:
         cards = payload.get("data") if isinstance(payload, dict) else payload
         if not isinstance(cards, list) or not all(isinstance(c, dict) and "name" in c for c in cards):
             raise ValueError(f"Unexpected 17Lands response shape from {url}")
-        _check_text_fields(cards, url)
+        _check_text_fields(cards, url, allow_quotes_in_names)
         return cards
     raise RuntimeError(f"17Lands fetch failed after {attempts} attempts: {last_exc}")
 
@@ -220,11 +230,14 @@ def fetch_and_save(
     start_date: str | None = None,
     expansion: str | None = None,
     fmt: str | None = None,
+    allow_quotes_in_names: bool = False,
 ) -> Path:
     """Download 17Lands data for one expansion and save as CSV. Returns the saved Path.
 
     The CSV filename is prefixed with the expansion code (e.g. "MSH card-ratings-..."),
     matching the set-prefixed convention used across mtg/shared-data/17lands exports/.
+    allow_quotes_in_names: only refresh_quiz_data.py passes True (see
+    _UNSAFE_NAME_QUOTES_OK_RE); every page-splicing caller keeps the strict check.
     """
     output_dir = output_dir or config.LANDS_EXPORTS_DIR
     start_date = start_date or config.SOS_START_DATE
@@ -236,23 +249,38 @@ def fetch_and_save(
     url = _build_url(expansion, fmt, start_date)
     print(f"Fetching: {url}")
 
-    cards = _fetch_json(url)
+    cards = _fetch_json(url, allow_quotes_in_names=allow_quotes_in_names)
     print(f"  Got {len(cards)} cards")
 
     csv_text = _build_csv_text(cards)
     # Match the user's manually-exported format exactly: no trailing newline.
     csv_text = csv_text.rstrip("\n")
-    out_path = output_dir / _make_filename(prefix=expansion)
-
     # UTF-8 BOM + LF line endings to match the user's manually-exported files exactly.
+    csv_bytes = b"\xef\xbb\xbf" + csv_text.encode("utf-8")
+    images = _extract_images(cards)
+
+    # Reuse the newest saved export for this set when 17Lands' data has not
+    # changed (2026-12-09). Before, every daily run wrote a new CSV + sidecar
+    # pair even when byte-identical, and the consumers then bumped versions and
+    # changelogs for no new data. Names sort by date and time
+    # ("<SET> card-ratings-YYYY-MM-DD THHMM.csv"), checkout mtimes do not.
+    previous = sorted(output_dir.glob(f"{expansion} card-ratings-*.csv"), key=lambda p: p.name)
+    if previous and previous[-1].read_bytes() == csv_bytes:
+        out_path = previous[-1]
+        print(f"  Unchanged since {out_path.name} - reusing it, no new file written")
+        images_path = output_dir / images_sidecar_filename(out_path.name)
+        if not images_path.exists():
+            images_path.write_text(json.dumps(images, ensure_ascii=False, sort_keys=True),
+                                   encoding="utf-8")
+        return out_path
+
+    out_path = output_dir / _make_filename(prefix=expansion)
     with open(out_path, "wb") as f:
-        f.write(b"\xef\xbb\xbf")
-        f.write(csv_text.encode("utf-8"))
+        f.write(csv_bytes)
 
     print(f"  Saved: {out_path.name}")
 
     # Sidecar: name -> bare Scryfall image UUID, same timestamp/name base as the CSV.
-    images = _extract_images(cards)
     images_path = output_dir / images_sidecar_filename(out_path.name)
     images_json = json.dumps(images, ensure_ascii=False, sort_keys=True)
     images_path.write_text(images_json, encoding="utf-8")

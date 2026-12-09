@@ -66,7 +66,8 @@ def _csv_for(data: dict, code: str, fetch: bool) -> Path:
     if fetch:
         s = data["sets"][code]
         return fetch_17lands.fetch_and_save(start_date=s["released"],
-                                            expansion=s["expansion"], fmt=s["format"])
+                                            expansion=s["expansion"], fmt=s["format"],
+                                            allow_quotes_in_names=True)
     return csv_loader.find_newest_csv(config.LANDS_EXPORTS_DIR, f"{code} card-ratings-*.csv")
 
 
@@ -109,9 +110,17 @@ def main(argv: list[str] | None = None) -> int:
             if not args.fetch:
                 print(f"  [discover] {code} ({cand['name']}) is new - re-run with --fetch to add it")
                 continue
+            # Fetch errors FAIL the run (2026-12-09): before, a refused fetch was a
+            # ValueError reported as "not ready yet", which hid TRK for two weeks.
             try:
                 csv_path = _todays_csv(code) or fetch_17lands.fetch_and_save(
-                    start_date=cand["start"], expansion=code, fmt="PremierDraft")
+                    start_date=cand["start"], expansion=code, fmt="PremierDraft",
+                    allow_quotes_in_names=True)
+            except Exception as exc:  # noqa: BLE001
+                print(f"[FETCH FAILED] {code}: {exc}", file=sys.stderr)
+                failures += 1
+                continue
+            try:
                 r = quiz_data.add_set(data, cand, csv_path, _csv_date(csv_path))
             except ValueError as exc:
                 print(f"  [discover] {code}: not ready yet ({exc})")

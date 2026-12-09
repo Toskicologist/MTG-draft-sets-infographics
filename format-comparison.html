@@ -2,6 +2,14 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
+<!--
+Changelog:
+- v1.0.1 (2026-12-08T23:42:26Z) Add the viewport meta tag so phones lay the page out at device width
+  instead of a zoomed-out 980px desktop width. On screens under 700px the card table scrolls
+  sideways inside its own box instead of widening the page (desktop unchanged).
+- v1.0.0 First published version.
+-->
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Format Comparison — Pauper / Modern / Standard</title>
 <style>
   * { margin: 0; padding: 0; box-sizing: border-box; }
@@ -57,6 +65,7 @@
   /* Table */
   table { width: 100%; max-width: 1060px; margin: 0 auto; border-collapse: collapse; }
   thead { position: sticky; top: 0; z-index: 2; }
+  @media (max-width: 700px) { .table-wrap { overflow-x: auto; } }
   th {
     background: #0f3460; color: #e0e0e0; padding: 8px 10px; text-align: left; font-size: 0.8rem;
     cursor: pointer; user-select: none; white-space: nowrap; border-bottom: 2px solid #e94560;
@@ -107,12 +116,12 @@
   .copy-toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); background: #2a7a3a; color: #fff; padding: 8px 20px; border-radius: 6px; font-size: 0.85rem; display: none; z-index: 200; }
 </style>
   <script data-goatcounter="https://toskicologist.goatcounter.com/count"
-        async src="//gc.zgo.at/count.js"></script>
+        async src="https://toskicologist.github.io/MTG-draft-sets-infographics/mtg/assets/goatcounter/count.js"></script>
   </head>
 <body>
 
 <h1>Format Comparison — Card Frequency by Deck Penetration</h1>
-<p class="subtitle">Pauper (477 decks) • Modern (397 decks) • Standard (495 decks)</p>
+<p class="subtitle">v1.0.1 &bull; Pauper (477 decks) • Modern (397 decks) • Standard (495 decks)</p>
 
 <div class="format-tabs">
   <button class="format-tab active" data-format="pauper">Pauper</button>
@@ -217,6 +226,7 @@
 
 <div class="card-preview" id="cardPreview"><img id="previewImg" src="" alt=""></div>
 
+<div class="table-wrap">
 <table id="mainTable">
   <thead>
     <tr>
@@ -232,6 +242,7 @@
   </thead>
   <tbody id="tbody"></tbody>
 </table>
+</div>
 
 <script>
 // Embedded data

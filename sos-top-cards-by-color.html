@@ -2,6 +2,12 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
+    <!--
+    Changelog:
+    - v1.0.1 (2026-12-09T05:20:00Z) Card-name links use Scryfall's quoted exact-name
+      search (!"Name"); unquoted, every multi-word name found nothing.
+    - v1.0.0 First published version.
+    -->
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Strixhaven SOS Top Cards by Color</title>
     <style>
@@ -169,7 +175,7 @@
         }
     </style>
   <script data-goatcounter="https://toskicologist.goatcounter.com/count"
-        async src="//gc.zgo.at/count.js"></script>
+        async src="https://toskicologist.github.io/MTG-draft-sets-infographics/mtg/assets/goatcounter/count.js"></script>
   </head>
 <body>
     <div class="container">
@@ -245,7 +251,9 @@
                         cardEl.className = 'card';
 
                         const img = imagemap[card.name];
-                        const scryUrl = `https://scryfall.com/search?q=!${card.name.replace(/ /g, '+')}`;
+                        // !"Name" = Scryfall exact-name search; unquoted, a multi-word
+                        // name matched nothing (fixed 2026-12-09).
+                        const scryUrl = `https://scryfall.com/search?q=${encodeURIComponent('!"' + card.name + '"')}`;
 
                         if (img) {
                             cardEl.innerHTML = `

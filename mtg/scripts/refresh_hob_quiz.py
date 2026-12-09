@@ -30,7 +30,7 @@ so until that lands the pack page is skipped instead of failing the daily run.
 Usage:
     python refresh_hob_quiz.py                 # dry-run report on newest HOB CSV
     python refresh_hob_quiz.py --fetch         # download fresh CSV, then dry-run
-    python refresh_hob_quiz.py --fetch --apply --force   # what the Action runs
+    python refresh_hob_quiz.py --fetch --apply   # what the Action runs (no --force since 2026-12-09)
     python refresh_hob_quiz.py --promote       # manual: ship beta code to production
 
 The script never commits or pushes. Review with `git diff` after --apply.

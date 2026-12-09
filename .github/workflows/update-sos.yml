@@ -10,21 +10,21 @@ name: Daily 17Lands Data Refresh
 # copied here by sync-to-github-pages.ps1 (since 2026-10-10; before that this file
 # existed only in the Pages repo). Edit the source, not this copy.
 #
-# Refreshes SOS (under/over-rated + archetypes + quiz), MSH and HOB (production
-# quiz page), then the quiz data file, in a single job so they all land in ONE
+# Refreshes SOS (under/over-rated + archetypes), then the quiz data file, then
+# removes duplicate 17Lands exports, in a single job so they all land in ONE
 # commit. Each refresh is continue-on-error so a transient failure in one set
 # never blocks the others or the commit. That also made every run green even
 # when every fetch failed, so since 2026-10-31 the LAST step fails the run if
 # any refresh failed - after the commit has landed - and GitHub's failure email
 # says so. The push rebases and retries, like manifold-bot.yml.
 #
-# Since 2026-10-24 the beta quiz pages (quiz-beta.html, pack-beta.html) embed no
-# cards: they read 17lands-quiz/data/quiz-data.js, which only the last refresh
-# step writes. That step refreshes the newest sets (reusing the CSVs the steps
-# before it fetched) and adds new 17Lands sets by itself (refresh_quiz_data.py).
-# The per-set steps touch only production's own 17lands-quiz/data/index-data.js
-# (FRA is not on it, so FRA has no step). Since 2026-11-06 index.html holds no data
-# and is precompiled from source, so no step here writes it.
+# Every quiz page (index.html and pack.html since 2026-11-08) reads
+# 17lands-quiz/data/quiz-data.js, which only the quiz data step writes. That step
+# refreshes the newest sets and adds new 17Lands sets by itself
+# (refresh_quiz_data.py). The pages hold no data and are precompiled from source,
+# so no step here writes them. (quiz-beta.html and pack-beta.html are redirects
+# to them since 2026-12-09; index-data.js and the MSH/HOB steps that wrote it
+# were retired that day.)
 #
 # DATA-ONLY: the refresh scripts update beta data and production data
 # INDEPENDENTLY. Do NOT add --promote here — it would copy sos-beta over sos-index,
@@ -71,32 +71,40 @@ jobs:
         with:
           python-version: '3.12'
 
-      - name: Run SOS refresh (fetch + apply to SOS pages and quiz index, no promote)
+      # No --force since 2026-12-09 (user OK): it switched off each script's
+      # bad-export guard, so a partial 17Lands export would have gone live.
+      # SOS passes --accept-flags instead: its editorial review flags (top-20
+      # reshuffles, big movers) fire on ordinary days, but a CSV with under 90% of
+      # the active one's rated cards is still refused. A refused set keeps its
+      # previous data and the last step turns the run red.
+      - name: Run SOS refresh (fetch + apply to the SOS pages, no promote)
         id: sos
         continue-on-error: true
         run: |
-          python mtg/scripts/refresh_sos_17lands.py --fetch --apply --force
+          python mtg/scripts/refresh_sos_17lands.py --fetch --apply --accept-flags
 
-      - name: Run MSH quiz refresh (fetch + apply to quiz index, no promote)
-        id: msh
-        continue-on-error: true
-        run: |
-          python mtg/scripts/refresh_msh_quiz.py --fetch --apply --force
-
-      - name: Run HOB quiz refresh (fetch + apply to quiz index, no promote)
-        id: hob
-        continue-on-error: true
-        run: |
-          python mtg/scripts/refresh_hob_quiz.py --fetch --apply --force
-
-      # Last, so it reuses the CSVs fetched above. No --force: it refuses a set
-      # whose rated-card count drops by more than 10% (a bad export) and keeps
-      # that set's previous data.
+      # The MSH and HOB steps were removed on 2026-12-09 (user OK): they only wrote
+      # 17lands-quiz/data/index-data.js, which no page had read since 11-08 and
+      # which left the site that day. MSH and HOB are among the newest sets the
+      # next step refreshes in quiz-data.js, fetching their CSVs itself.
+      #
+      # No --force: it refuses a set whose rated-card count drops by more than 10%
+      # (a bad export) and keeps that set's previous data.
       - name: Refresh the quiz data file (newest sets + any new 17Lands set)
         id: quizdata
         continue-on-error: true
         run: |
           python mtg/scripts/refresh_quiz_data.py --discover --fetch --apply
+
+      # Deletes exports byte-identical to the next newer export of the same set
+      # (keeps the newest of each run, and any export a page names). Added
+      # 2026-12-09 (user OK): ~650 such copies had piled up before fetch_17lands
+      # learned to reuse an unchanged file. Dry run locally without --apply.
+      - name: Remove duplicate 17Lands exports
+        id: prune
+        continue-on-error: true
+        run: |
+          python mtg/scripts/prune_17lands_exports.py --apply
 
       - name: Commit and push if anything changed
         env:
@@ -135,7 +143,7 @@ jobs:
       # Runs after the commit, so good data from the other sets still lands.
       # Turns a refresh failure back into a red run (and GitHub's failure email).
       - name: Fail the run if any refresh step failed
-        if: steps.sos.outcome == 'failure' || steps.msh.outcome == 'failure' || steps.hob.outcome == 'failure' || steps.quizdata.outcome == 'failure'
+        if: steps.sos.outcome == 'failure' || steps.quizdata.outcome == 'failure' || steps.prune.outcome == 'failure'
         run: |
-          echo "::error::Refresh outcomes - SOS: ${{ steps.sos.outcome }}, MSH: ${{ steps.msh.outcome }}, HOB: ${{ steps.hob.outcome }}, quiz data: ${{ steps.quizdata.outcome }}"
+          echo "::error::Refresh outcomes - SOS: ${{ steps.sos.outcome }}, quiz data: ${{ steps.quizdata.outcome }}, duplicate exports: ${{ steps.prune.outcome }}"
           exit 1

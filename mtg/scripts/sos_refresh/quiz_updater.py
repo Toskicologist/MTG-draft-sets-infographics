@@ -647,6 +647,15 @@ def update_quiz(
 
     # --- Splice <SET>_CARDS into HTML ---
     span_start, span_end = _find_cards_span(html, set_code)
+
+    # Same cards and same data date (e.g. fetch_17lands reused an identical
+    # CSV, 2026-12-09): leave the file alone - no version bump, no changelog
+    # line - so a day with no new 17Lands data commits nothing.
+    if html[span_start:span_end] == new_block and old_data_date == new_data_date:
+        result['new_quiz_version'] = old_quiz_version
+        result['unchanged'] = True
+        return result
+
     html = html[:span_start] + new_block + html[span_end:]
 
     # --- Patch SET_CONFIG.<SET> ---
