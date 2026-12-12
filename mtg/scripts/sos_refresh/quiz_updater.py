@@ -167,7 +167,15 @@ def _load_images_sidecar(csv_path: Path) -> dict:
         data = json.loads(sidecar_path.read_text(encoding='utf-8'))
     except (json.JSONDecodeError, OSError):
         return {}
-    return data if isinstance(data, dict) else {}
+    if not isinstance(data, dict):
+        return {}
+    # csv_loader drops double quotes from names (TRK's `Dr. Leonard "Bones"
+    # McCoy` comes out as `Dr. Leonard Bones McCoy`), but the sidecar keeps
+    # 17Lands' name. Add the quote-free spelling so the image still matches.
+    for name, uuid in list(data.items()):
+        if '"' in name:
+            data.setdefault(name.replace('"', ''), uuid)
+    return data
 
 
 def _resolve_img(name: str, sidecar: dict, existing_imgs: dict, scryfall: dict) -> str:

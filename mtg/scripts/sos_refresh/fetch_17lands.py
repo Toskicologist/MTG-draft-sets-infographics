@@ -203,8 +203,11 @@ def images_sidecar_filename(csv_filename: str) -> str:
 
 # Matches the Scryfall image UUID out of a cards.scryfall.io URL, e.g.
 #   https://cards.scryfall.io/normal/front/7/5/75961d36-acf6-425f-9698-0bf52af74f31.jpg?1775937223
+# or out of 17Lands' own mirror of it (seen from TRK, 2026-12), same Scryfall id:
+#   https://cards.17landscapes.com/display/front/0/2/02080f42-863a-471b-992b-67e35ef1b7b7.webp?1786005780
+# Matching only .jpg left TRK with an empty sidecar, so no images on the pack quiz.
 _IMAGE_UUID_RE = re.compile(
-    r'/([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})\.jpg'
+    r'/([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})\.(?:jpg|webp)'
 )
 
 
@@ -269,7 +272,8 @@ def fetch_and_save(
         out_path = previous[-1]
         print(f"  Unchanged since {out_path.name} - reusing it, no new file written")
         images_path = output_dir / images_sidecar_filename(out_path.name)
-        if not images_path.exists():
+        # Also rewrite a sidecar an older run left empty (the .jpg-only regex above).
+        if not images_path.exists() or (images and images_path.read_text(encoding="utf-8").strip() in ("", "{}")):
             images_path.write_text(json.dumps(images, ensure_ascii=False, sort_keys=True),
                                    encoding="utf-8")
         return out_path
