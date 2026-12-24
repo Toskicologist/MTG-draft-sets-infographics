@@ -24,6 +24,7 @@
       padding: 16px;
     }
     .control-group {
+      max-width: 100%;
       display: flex;
       flex-direction: column;
       gap: 4px;
@@ -84,6 +85,7 @@
       border: 2px solid rgba(0,212,255,0.3);
       border-radius: 4px;
       display: inline-block;
+      overflow: hidden;
     }
     #poster {
       position: relative;
@@ -155,7 +157,7 @@
   <div class="controls">
     <div class="control-group">
       <label>Presets</label>
-      <div style="display: flex; gap: 6px;">
+      <div style="display: flex; flex-wrap: wrap; gap: 6px;">
         <button class="preset-btn" data-w="1200" data-h="630">Twitter</button>
         <button class="preset-btn" data-w="1080" data-h="1080">Instagram</button>
         <button class="preset-btn" data-w="1920" data-h="1080">Desktop</button>
@@ -585,7 +587,7 @@
       poster.innerHTML = '';
 
       // Scale preview to fit viewport
-      const maxPreviewW = window.innerWidth - 60;
+      const maxPreviewW = document.documentElement.clientWidth - 60;
       const scale = W > maxPreviewW ? maxPreviewW / W : 1;
       poster.style.transform = 'scale(' + scale + ')';
       wrap.style.width = Math.ceil(W * scale) + 'px';

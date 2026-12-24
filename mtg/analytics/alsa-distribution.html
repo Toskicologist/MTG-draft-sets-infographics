@@ -1,6 +1,8 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>ALSA Distribution Chart</title>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.6.1/dist/chart.umd.min.js" integrity="sha384-Emf5ZVIUiarAdhkgtqK+5/Z5qIvM6QoVrS+qAVtfyZVuD5lIHrac0me485+Antp0" crossorigin="anonymous"></script>
   <style>
@@ -22,6 +24,11 @@
       margin-bottom: 30px;
       height: 500px;
       position: relative;
+    }
+    @media (max-width: 700px) {
+      body { padding: 16px; }
+      h1 { font-size: 1.3em; }
+      .chart-box { padding: 10px; height: 400px; }
     }
   </style>
   <script data-goatcounter="https://toskicologist.goatcounter.com/count"

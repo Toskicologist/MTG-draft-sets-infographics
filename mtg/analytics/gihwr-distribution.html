@@ -1,6 +1,8 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>GIH WR Distribution with SD-Based Grade Boundaries</title>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.6.1/dist/chart.umd.min.js" integrity="sha384-Emf5ZVIUiarAdhkgtqK+5/Z5qIvM6QoVrS+qAVtfyZVuD5lIHrac0me485+Antp0" crossorigin="anonymous"></script>
   <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0/dist/chartjs-plugin-datalabels.min.js" integrity="sha384-y49Zu59jZHJL/PLKgZPv3k2WI9c0Yp3pWB76V8OBVCb0QBKS8l4Ff3YslzHVX76Y" crossorigin="anonymous"></script>
@@ -100,6 +102,14 @@
     }
     .sd-label { color: #aaa; font-size: 10px; }
     .sd-value { color: #fff; font-weight: bold; }
+    @media (max-width: 700px) {
+      body { padding: 16px; }
+      h1 { font-size: 1.3em; }
+      .chart-box { padding: 10px; height: 400px; }
+      .grade-legend { grid-template-columns: repeat(4, 1fr); }
+      .grades-grid { grid-template-columns: 1fr; }
+      .sd-range { flex-wrap: wrap; gap: 8px; }
+    }
   </style>
   <script data-goatcounter="https://toskicologist.goatcounter.com/count"
         async src="https://toskicologist.github.io/MTG-draft-sets-infographics/mtg/assets/goatcounter/count.js"></script>
